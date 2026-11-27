@@ -434,7 +434,7 @@ img {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 44px;
-    margin: clamp(32px, 4vw, 48px) 0 0;
+    margin: clamp(40px, 5vw, 60px) 0 0;          /* as far below the text as each section's picture: .section-head's margin */
     padding: 0;
     list-style: none;
 }
