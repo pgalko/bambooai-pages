@@ -43,11 +43,11 @@ const ACCESS_URL = 'https://script.google.com/macros/s/AKfycbzRf20J8lqnIpSdeEZ6H
         below.forEach((el) => { el.classList.add('reveal'); watch.observe(el); });
     }
 
-    // ---- the record diagram: each part names the moments it takes a class (data-t: "on:1.2 act:1.2-3.8"). It plays
-    // once as it comes into view, with one button to pause, play and replay. It is armed only when motion is welcome;
-    // otherwise, as without this script, it stays the finished drawing ----
-    const dg = document.querySelector('.dg');
-    if (dg && !still && 'IntersectionObserver' in window) {
+    // ---- the diagrams (the record, and the training): each part names the moments it takes a class (data-t:
+    // "on:1.2 act:1.2-3.8"). Each plays once as it comes into view, with one button to pause, play and replay. It is
+    // armed only when motion is welcome; otherwise, as without this script, it stays the finished drawing ----
+    document.querySelectorAll('.dg').forEach((dg) => {
+        if (still || !('IntersectionObserver' in window)) return;
         const end = Number(dg.dataset.end) || 15;
         const parts = [...dg.querySelectorAll('[data-t]')].map((el) => ({
             el,
@@ -97,7 +97,7 @@ const ACCESS_URL = 'https://script.google.com/macros/s/AKfycbzRf20J8lqnIpSdeEZ6H
             play();
         }, { threshold: 0.25 });
         watch.observe(dg);
-    }
+    });
 
     // ---- dialogs ----
     function openDialog(dialog) {

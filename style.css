@@ -348,16 +348,10 @@ img {
     padding-block: clamp(28px, 3.5vw, 48px) 0;
 }
 
+/* the hero centred under a title that spans the column, as the section heads below are centred */
 .hero-text {
-    max-width: 68rem;
-}
-
-/* what BambooAI is, above the headline: quiet, since colour is kept for the stages and the diagram */
-.hero-kicker {
-    margin: 0 0 14px;
-    color: var(--text-muted);
-    font-size: 1.05rem;
-    font-weight: 500;
+    max-width: none;
+    text-align: center;
 }
 
 .hero h1 {
@@ -367,19 +361,27 @@ img {
     letter-spacing: -0.028em;
 }
 
-/* the headline's two sentences, each on a line of its own at every width */
+/* the headline on a line of its own: on wider screens a script sizes it to span the column, and it stays on one line;
+   on a phone it wraps, in lines of even length */
 .h1-l {
     display: block;
+    text-wrap: balance;
 }
 
+.hero h1.fit .h1-l {
+    white-space: nowrap;
+}
+
+/* the intro as wide as the title above it, a size up on a wide screen, in lines of even length */
 .lede {
-    max-width: 46rem;
-    margin: 0;
-    font-size: clamp(1.1rem, 1rem + 0.35vw, 1.25rem);
-    line-height: 1.55;
+    max-width: none;
+    margin: 0 auto;
+    font-size: clamp(1.1rem, 0.85rem + 0.9vw, 1.45rem);
+    line-height: 1.5;
+    text-wrap: balance;
 }
 
-/* three plain facts under the lede; on a narrow screen each moves to the next line whole */
+/* three plain facts under the lede; on a phone one to a line, without the dots between them */
 .hero-facts {
     margin: 18px 0 0;
     color: var(--text-muted);
@@ -389,6 +391,17 @@ img {
 
 .hero-facts span:not([aria-hidden]) {
     white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+    .hero-facts span[aria-hidden] {
+        display: none;
+    }
+
+    .hero-facts span:not([aria-hidden]) {
+        display: block;
+        white-space: normal;
+    }
 }
 
 /* the three stages, left to right: the question (blue, what goes in), the analysis (sand, the cells), the checks (green,
@@ -2448,3 +2461,344 @@ main > .section:last-child {
     .br-stage { zoom: 1; }
 }
 /* ---- branch: end ---- */
+
+/* ---- training: start ---- */
+/* work in progress: post-training a local model for BambooAI. The drawing is the record diagram's (its stages, pills,
+   arrows, marks and moments); what is its own is the panel of eight sessions, a row each */
+.wip-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sand);
+    box-shadow: 0 0 0 4px rgba(209, 189, 152, 0.18);
+}
+
+.tg-credit {
+    max-width: 46rem;
+    margin: 22px auto 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.tg-credit a {
+    color: inherit;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+}
+
+.tg-credit a:hover {
+    color: var(--text-strong);
+}
+
+.facts-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tg-traps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 3px 0 5px !important;
+    padding: 0;
+    list-style: none;
+}
+
+.tg-trap {
+    padding: 1px 8px 2px;
+    border: 1px solid var(--sand-line);
+    border-radius: 999px;
+    color: var(--sand);
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.tg-kept {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+
+.tg-kept span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* the eight sessions: narrow, a session takes two lines - its checks, answer and score, then its bar against the group */
+.tg-legend {
+    margin: 12px 0 0 !important;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.tg-rows {
+    margin: 10px 0 0 !important;
+    padding: 0;
+    list-style: none;
+}
+
+.tg-row {
+    display: grid;
+    grid-template-columns: 70px 22px 22px 22px 30px minmax(0, 1fr) 48px;
+    grid-template-areas: "sn c1 c2 c3 an sc av" "ag ag ag ag ag ag ag";
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 6px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tg-head,
+.tg-turns,
+.tg-rb {
+    display: none;
+}
+
+.tg-sn {
+    grid-area: sn;
+    color: rgba(255, 255, 255, 0.7);
+    font: 0.78rem/1.3 var(--mono);
+    white-space: nowrap;
+}
+
+.tg-c1 { grid-area: c1; }
+.tg-c2 { grid-area: c2; }
+.tg-c3 { grid-area: c3; }
+.tg-an { grid-area: an; }
+
+.tg-c1,
+.tg-c2,
+.tg-c3,
+.tg-an {
+    display: flex;
+    justify-content: center;
+}
+
+.tg-rb {
+    grid-area: rb;
+    color: rgba(255, 255, 255, 0.85);
+    font: 0.78rem/1.3 var(--mono);
+}
+
+.tg-sc {
+    grid-area: sc;
+    color: var(--text-strong);
+    font: 600 0.8rem/1.3 var(--mono);
+}
+
+.tg-av {
+    grid-area: av;
+    font: 0.78rem/1.3 var(--mono);
+    text-align: right;
+}
+
+.tg-av.pos { color: var(--green); }
+.tg-av.neg { color: rgba(255, 255, 255, 0.55); }
+
+.tg-ag {
+    grid-area: ag;
+    position: relative;
+    height: 18px;
+}
+
+.tg-ag::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    left: 50%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.tg-bar {
+    position: absolute;
+    top: 4px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.tg-bar.pos {
+    left: 50%;
+    background: var(--green);
+    transform-origin: left;
+}
+
+.tg-bar.neg {
+    right: 50%;
+    background: rgba(255, 255, 255, 0.28);
+    transform-origin: right;
+}
+
+.tg-note {
+    position: absolute;
+    top: 0;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.7rem;
+    font-style: italic;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.tg-note.l { right: calc(50% + 9px); }
+.tg-note.r { left: calc(50% + 9px); }
+
+.tg-cell {
+    display: inline-block;
+    flex: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--sand);
+    opacity: 0.85;
+    vertical-align: -1px;
+}
+
+.tg-cell.bad {
+    border: 1.5px solid rgba(255, 107, 107, 0.75);
+    background: none;
+    opacity: 1;
+}
+
+.tg-foot {
+    margin: 12px 0 0 !important;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.76rem;
+    line-height: 1.5;
+}
+
+/* the moments of its own: turns appear one by one, bars grow from the group's mean, and stage 2 pulses as it learns */
+.is-armed .tg-cell {
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.is-armed .tg-cell.on {
+    opacity: 0.85;
+    transform: none;
+}
+
+.is-armed .tg-cell.bad.on {
+    opacity: 1;
+}
+
+/* the key under the table is not part of the moments */
+.is-armed .tg-foot .tg-cell {
+    opacity: 0.85;
+    transform: none;
+}
+
+.is-armed .tg-foot .tg-cell.bad {
+    opacity: 1;
+}
+
+.is-armed .tg-bar {
+    transform: scaleX(0);
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.is-armed .tg-bar.on {
+    transform: none;
+}
+
+.tg .dg-stage.dg-c.pulse {
+    animation: tg-pulse 1.4s ease-out 1;
+}
+
+@keyframes tg-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(80, 250, 123, 0.55); }
+    100% { box-shadow: 0 0 0 18px rgba(80, 250, 123, 0); }
+}
+
+@media (max-width: 680px) {
+    .facts-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* the narrowest: the bars without their notes, which would not fit beside them */
+@container (max-width: 400px) {
+    .tg-note {
+        display: none;
+    }
+}
+
+/* wide: the drawing as laid out, 1152 by 860; a session is one row of the table, turn by turn to its bar */
+@container (min-width: 900px) {
+    .tg .dg-canvas {
+        height: 860px;
+    }
+
+    .tg-legend {
+        display: none;
+    }
+
+    .tg-rows {
+        margin-top: 16px !important;
+    }
+
+    .tg-row {
+        grid-template-columns: 84px 216px 76px 86px 62px 64px 54px 52px minmax(0, 1fr) 54px;
+        grid-template-areas: "sn tu c1 c2 c3 an rb sc ag av";
+        column-gap: 0;
+        min-height: 31px;
+        padding: 0;
+        border-top: 0;
+    }
+
+    .tg-row.tg-head {
+        display: grid;
+        min-height: 22px;
+        color: rgba(255, 255, 255, 0.45);
+        font: 600 10.5px/1.3 var(--ui);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .tg-head > span {
+        color: inherit;
+        font: inherit;
+    }
+
+    .tg-head .tg-ag {
+        height: auto;
+        text-align: center;
+    }
+
+    .tg-head .tg-ag::before {
+        display: none;
+    }
+
+    .tg-turns {
+        display: flex;
+        grid-area: tu;
+        gap: 3px;
+    }
+
+    .tg-rb {
+        display: block;
+    }
+
+    .tg-ag {
+        height: 31px;
+    }
+
+    .tg-ag::before {
+        top: 0;
+        bottom: 0;
+    }
+
+    .tg-bar {
+        top: 10px;
+    }
+
+    .tg-note {
+        font-size: 0.75rem;
+        line-height: 31px;
+    }
+}
+/* ---- training: end ---- */
