@@ -1,4 +1,4 @@
-// BambooAI site: the menu, the sections fading in, the record diagram playing, the screenshot lightbox, Launch App and
+// BambooAI site: the menu, the sections fading in, the two diagrams playing, the screenshot lightbox, Launch App and
 // its request form, the copy button. No dependencies. Everything on the page works without it except the dialogs.
 
 // The access requests go to the same Google Apps Script as before; it answers in plain text
@@ -44,8 +44,12 @@ const ACCESS_URL = 'https://script.google.com/macros/s/AKfycbzRf20J8lqnIpSdeEZ6H
     }
 
     // ---- the diagrams (the record, and the training): each part names the moments it takes a class (data-t:
-    // "on:1.2 act:1.2-3.8"). Each plays once as it comes into view, with one button to pause, play and replay. It is
-    // armed only when motion is welcome; otherwise, as without this script, it stays the finished drawing ----
+    // "on:1.2 act:1.2-3.8"). Side by side (a figure 900px or wider, as the layout's container query reads it) the
+    // drawing is seen whole, so it plays once on its own clock as it comes into view, with one button to pause, play
+    // and replay. Stacked on a narrow screen it is taller than the screen, so it plays as the reader scrolls: a part
+    // plays only once the reader has reached it, at its pace while it is on screen. The layout is read as the figure
+    // nears the screen, so a tablet turned after the page loaded plays the way it is laid out. It is armed only when
+    // motion is welcome; otherwise, as without this script, it stays the finished drawing ----
     document.querySelectorAll('.dg').forEach((dg) => {
         if (still || !('IntersectionObserver' in window)) return;
         const end = Number(dg.dataset.end) || 15;
@@ -58,26 +62,34 @@ const ACCESS_URL = 'https://script.google.com/macros/s/AKfycbzRf20J8lqnIpSdeEZ6H
             }),
         }));
         const button = dg.querySelector('.dg-ctl');
-        let t = 0, playing = false, last = 0, frame = 0;
+        let t = 0, goal = 0, playing = false, last = 0, frame = 0;
+        let ahead = () => 0;                         // up to when the clock hurries (stacked only)
+        let done = () => {};
 
+        let held = () => false;                      // stacked: a part the reader has not reached stays as it starts
         const show = () => {
-            parts.forEach(({ el, cues }) => {
+            parts.forEach((part) => {
+                const { el, cues } = part;
+                const now = held(part) ? 0 : t;
                 const want = {};                     // a class may have more than one moment: it holds in any of them
-                cues.forEach(({ cls, from, to }) => { want[cls] = want[cls] || (t >= from && t < to); });
+                cues.forEach(({ cls, from, to }) => { want[cls] = want[cls] || (now >= from && now < to); });
                 Object.keys(want).forEach((cls) => el.classList.toggle(cls, want[cls]));
             });
             button.textContent = playing ? 'Pause' : (t >= end ? 'Replay' : 'Play');
         };
         const tick = (now) => {
             if (!playing) return;
-            t = Math.min(end, t + (now - last) / 1000);
+            const dt = Math.min(0.1, (now - last) / 1000);
             last = now;
-            if (t >= end) playing = false;
+            const to = ahead();
+            t = Math.min(goal, t + dt * (t < to ? Math.max(3, (to - t) / 0.45) : 1));
+            if (t >= goal) playing = false;
             show();
             if (playing) frame = requestAnimationFrame(tick);
+            else if (t >= end) done();
         };
         const play = () => {
-            if (t >= end) t = 0;
+            if (playing || t >= goal) return;
             playing = true;
             last = performance.now();
             cancelAnimationFrame(frame);
@@ -85,18 +97,84 @@ const ACCESS_URL = 'https://script.google.com/macros/s/AKfycbzRf20J8lqnIpSdeEZ6H
             show();
         };
 
+        const whole = () => {
+            // seen whole: its own clock, from when it is well into view, however tall the screen
+            button.hidden = false;
+            button.addEventListener('click', () => {
+                if (playing) { playing = false; cancelAnimationFrame(frame); show(); return; }
+                if (t >= end) t = 0;
+                goal = end;
+                play();
+            });
+            const watch = new IntersectionObserver((entries) => {
+                if (!entries.some((e) => e.isIntersecting)) return;
+                watch.disconnect();
+                goal = end;
+                play();
+            }, { rootMargin: '0px 0px -35% 0px' });
+            watch.observe(dg);
+        };
+
+        const stacked = () => {
+            // a part is reached once its top is above the lowest 15% of the screen, and passed once its top is in the
+            // highest 40%; a part above one reached or passed counts as that too. Until it is reached a part stays as
+            // it starts. The clock stops short of the first moment of any part not yet reached, unless a part passed
+            // needs it to go on (a part further down that should have begun by then joins in when it is reached), and
+            // has played every part passed. In between it keeps its pace while something on screen is about to
+            // change, and hurries through pauses in which nothing on screen changes (the turns that fill in only where
+            // the table has room for them)
+            const items = parts.filter(({ el }) => el.getClientRects().length > 0).map((part) => ({
+                part,
+                y: part.el.getBoundingClientRect().top,
+                moments: part.cues.flatMap(({ from, to }) => (to < Infinity ? [from, to] : [from])),
+            })).sort((a, b) => a.y - b.y);
+            items.forEach((x, i) => { x.part.i = i; });
+            const first = items.map(({ moments }) => Math.min(...moments));
+            const upTo = first.slice();              // upTo[i]: the first moment of any part from i down
+            for (let i = upTo.length - 2; i >= 0; i -= 1) upTo[i] = Math.min(upTo[i], upTo[i + 1]);
+            const by = first.slice();                // by[i]: the moment by which parts 0 .. i have all begun
+            for (let i = 1; i < by.length; i += 1) by[i] = Math.max(by[i], by[i - 1]);
+            const index = new Map(items.map((x, i) => [x.part.el, i]));
+            const inView = new Set();
+            let reached = 0, passed = 0;             // items[0 .. reached - 1], items[0 .. passed - 1]
+            const due = () => (passed ? by[passed - 1] : 0);
+            held = (part) => part.i !== undefined && part.i >= reached;
+            ahead = () => {
+                let next = Infinity;
+                inView.forEach(({ moments }) => moments.forEach((m) => { if (m > t + 0.01 && m < next) next = m; }));
+                const lull = next > goal ? goal : (next - t > 0.7 ? next - 0.35 : 0);
+                return Math.max(lull, due());
+            };
+            const update = () => {
+                goal = reached < items.length ? Math.min(end, Math.max(upTo[reached] - 0.01, due())) : end;
+                show();
+                play();
+            };
+            const above = (e, share) => e.boundingClientRect.top < (e.rootBounds ? e.rootBounds.bottom : window.innerHeight * share);
+            const look = new IntersectionObserver((entries) => {
+                entries.forEach((e) => {
+                    const i = index.get(e.target);
+                    if (e.isIntersecting) inView.add(items[i]); else inView.delete(items[i]);
+                    if (above(e, 0.85)) reached = Math.max(reached, i + 1);
+                });
+                update();
+            }, { rootMargin: '0px 0px -15% 0px' });
+            const pass = new IntersectionObserver((entries) => {
+                entries.forEach((e) => { if (above(e, 0.4)) passed = Math.max(passed, index.get(e.target) + 1); });
+                update();
+            }, { rootMargin: '0px 0px -60% 0px' });
+            items.forEach(({ part }) => { look.observe(part.el); pass.observe(part.el); });
+            done = () => { look.disconnect(); pass.disconnect(); };
+        };
+
         dg.classList.add('is-armed');
-        button.hidden = false;
-        button.addEventListener('click', () => {
-            if (playing) { playing = false; cancelAnimationFrame(frame); show(); } else { play(); }
-        });
         show();
-        const watch = new IntersectionObserver((entries) => {
+        const near = new IntersectionObserver((entries) => {
             if (!entries.some((e) => e.isIntersecting)) return;
-            watch.disconnect();
-            play();
-        }, { threshold: 0.25 });
-        watch.observe(dg);
+            near.disconnect();
+            if (dg.clientWidth >= 900) whole(); else stacked();
+        }, { rootMargin: '0px 0px 50% 0px' });
+        near.observe(dg);
     });
 
     // ---- dialogs ----
